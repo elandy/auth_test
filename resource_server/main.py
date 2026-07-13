@@ -14,7 +14,7 @@ app = FastAPI()
 security = HTTPBearer()
 
 ALGORITHM = "RS256"
-ISSUER = "http://auth-server"
+ISSUER = "http://localhost:8001"
 AUDIENCE = "resource-server"
 
 def get_jwks():
@@ -37,14 +37,15 @@ def get_public_key(token):
         if key["kid"] == kid:
             return key
 
-    raise Exception("Public key not found")
+    raise HTTPException(
+        status_code=401,
+        detail="Unknown signing key"
+    )
 
 def verify_jwt(credentials: HTTPAuthorizationCredentials = Depends(security)):
     token = credentials.credentials
-
     try:
         key = get_public_key(token)
-
         payload = jwt.decode(
             token,
             key,
@@ -52,8 +53,13 @@ def verify_jwt(credentials: HTTPAuthorizationCredentials = Depends(security)):
             audience=AUDIENCE,
             issuer=ISSUER,
         )
+        scope = payload.get("scope", "")
+        if "read" not in scope.split():
+            raise HTTPException(
+                status_code=403,
+                detail="Missing scope"
+            )
         return payload
-
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid token")
 

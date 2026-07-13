@@ -71,9 +71,12 @@ async def callback(request: Request):
                 "grant_type": "authorization_code",
                 "code": code,
                 "code_verifier": CODE_VERIFIER,
+                "redirect_uri": REDIRECT_URI,
+                "client_id": CLIENT_ID,
             },
         )
-
+    print("TOKEN RESPONSE STATUS:", response.status_code)
+    print("TOKEN RESPONSE BODY:", response.text)
     token = response.json()["access_token"]
 
     # call resource server
